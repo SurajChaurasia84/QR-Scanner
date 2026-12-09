@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../features/generator/presentation/create_screen.dart';
@@ -8,6 +9,20 @@ import '../features/scanner/presentation/scan_screen.dart';
 import '../features/settings/presentation/settings_screen.dart';
 
 final _rootNavigatorKey = GlobalKey<NavigatorState>();
+
+class _ActiveTabNotifier extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void setIndex(int index) {
+    if (state != index) state = index;
+  }
+}
+
+/// Tracks the currently visible bottom-navigation tab index.
+final activeTabIndexProvider = NotifierProvider<_ActiveTabNotifier, int>(
+  _ActiveTabNotifier.new,
+);
 
 /// Application router with 4-tab bottom navigation shell and Result route.
 final GoRouter appRouter = GoRouter(
@@ -23,10 +38,7 @@ final GoRouter appRouter = GoRouter(
           routes: [
             GoRoute(
               path: '/scan',
-              builder: (context, state) {
-                final shell = StatefulNavigationShell.of(context);
-                return ScanScreen(isTabActive: shell.currentIndex == 0);
-              },
+              builder: (context, state) => const ScanScreen(),
             ),
           ],
         ),
@@ -67,18 +79,19 @@ final GoRouter appRouter = GoRouter(
   ],
 );
 
-class _MainShell extends StatelessWidget {
+class _MainShell extends ConsumerWidget {
   const _MainShell({required this.navigationShell});
 
   final StatefulNavigationShell navigationShell;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
       body: navigationShell,
       bottomNavigationBar: NavigationBar(
         selectedIndex: navigationShell.currentIndex,
         onDestinationSelected: (index) {
+          ref.read(activeTabIndexProvider.notifier).setIndex(index);
           navigationShell.goBranch(
             index,
             initialLocation: index == navigationShell.currentIndex,
