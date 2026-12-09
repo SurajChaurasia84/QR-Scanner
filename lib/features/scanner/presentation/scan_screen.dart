@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
+import '../../../app/router.dart';
 import '../../../core/services/action_launcher_service.dart';
 import '../../../core/services/feedback_service.dart';
 import '../../history/data/history_repository.dart';
@@ -19,9 +20,7 @@ import 'scan_overlay.dart';
 
 /// Live camera QR & barcode scanner screen.
 class ScanScreen extends ConsumerStatefulWidget {
-  const ScanScreen({super.key, required this.isTabActive});
-
-  final bool isTabActive;
+  const ScanScreen({super.key});
 
   @override
   ConsumerState<ScanScreen> createState() => _ScanScreenState();
@@ -41,6 +40,8 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
   bool _isNavigating = false;
   bool _isTimedOut = false;
 
+  bool get _isTabActive => ref.read(activeTabIndexProvider) == 0;
+
   @override
   void initState() {
     super.initState();
@@ -59,7 +60,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _checkInitialSharedImage();
     });
-    if (widget.isTabActive) {
+    if (_isTabActive) {
       _startIdleTimer();
     }
   }
@@ -88,7 +89,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
   }
 
   Future<void> _handleIdleTimeout() async {
-    if (!mounted || _isNavigating || !widget.isTabActive) return;
+    if (!mounted || _isNavigating || !_isTabActive) return;
     await _scannerController.setZoomScale(0.0);
     await _scannerController.stop();
     if (!mounted) return;
@@ -112,20 +113,14 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
     if (_scannerController.value.isRunning) {
       await _scannerController.setZoomScale(0.0);
     }
-    if (mounted && widget.isTabActive && !_isNavigating) {
+    if (mounted && _isTabActive && !_isNavigating) {
       _startIdleTimer();
     }
   }
 
-  @override
-  void didUpdateWidget(covariant ScanScreen oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.isTabActive && !oldWidget.isTabActive && !_isNavigating) {
-      _resumeScanning();
-    } else if (!widget.isTabActive && oldWidget.isTabActive) {
-      _cancelIdleTimer();
-      _scannerController.stop();
-    }
+  Future<void> _pauseForTabSwitch() async {
+    _cancelIdleTimer();
+    await _scannerController.stop();
   }
 
   @override
@@ -133,7 +128,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
     if (!_scannerController.value.hasCameraPermission) return;
     switch (state) {
       case AppLifecycleState.resumed:
-        if (widget.isTabActive && !_isNavigating && !_isTimedOut) {
+        if (_isTabActive && !_isNavigating && !_isTimedOut) {
           _resumeScanning();
         }
       case AppLifecycleState.inactive:
@@ -154,7 +149,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
   }
 
   Future<void> _handleBarcodeCapture(BarcodeCapture capture) async {
-    if (!mounted || _isNavigating) return;
+    if (!mounted || _isNavigating || !_isTabActive) return;
     for (final barcode in capture.barcodes) {
       final raw = barcode.rawValue;
       if (raw == null || raw.isEmpty) continue;
@@ -222,7 +217,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
     } finally {
       _isNavigating = false;
       _guard.reset();
-      if (mounted && widget.isTabActive && !_isTimedOut) {
+      if (mounted && _isTabActive && !_isTimedOut) {
         if (!_scannerController.value.isRunning) {
           await _scannerController.start();
         }
@@ -271,7 +266,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
             content: Text('No QR code or barcode found in that image.'),
           ),
         );
-      if (widget.isTabActive && !_isTimedOut) {
+      if (_isTabActive && !_isTimedOut) {
         _startIdleTimer();
       }
       return;
@@ -287,6 +282,13 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<int>(activeTabIndexProvider, (previous, next) {
+      if (next == 0 && previous != 0 && !_isNavigating) {
+        _resumeScanning();
+      } else if (next != 0 && previous == 0) {
+        _pauseForTabSwitch();
+      }
+    });
     final theme = Theme.of(context);
     return Scaffold(
       extendBodyBehindAppBar: true,
