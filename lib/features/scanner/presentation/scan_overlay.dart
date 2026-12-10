@@ -2,9 +2,14 @@ import 'package:flutter/material.dart';
 
 /// Animated scan-area overlay with darkened scrim and corner brackets.
 class ScanOverlay extends StatefulWidget {
-  const ScanOverlay({super.key, this.scanBoxSize = 290});
+  const ScanOverlay({
+    super.key,
+    this.scanBoxSize = 290,
+    this.animate = true,
+  });
 
   final double scanBoxSize;
+  final bool animate;
 
   @override
   State<ScanOverlay> createState() => _ScanOverlayState();
@@ -20,7 +25,20 @@ class _ScanOverlayState extends State<ScanOverlay>
     _controller = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 2),
-    )..repeat(reverse: true);
+    );
+    if (widget.animate) {
+      _controller.repeat(reverse: true);
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant ScanOverlay oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.animate && !_controller.isAnimating) {
+      _controller.repeat(reverse: true);
+    } else if (!widget.animate && _controller.isAnimating) {
+      _controller.stop();
+    }
   }
 
   @override
@@ -32,18 +50,20 @@ class _ScanOverlayState extends State<ScanOverlay>
   @override
   Widget build(BuildContext context) {
     final accent = Theme.of(context).colorScheme.primary;
-    return AnimatedBuilder(
-      animation: _controller,
-      builder: (context, _) {
-        return CustomPaint(
-          painter: _ScanOverlayPainter(
-            scanBoxSize: widget.scanBoxSize,
-            accentColor: accent,
-            progress: _controller.value,
-          ),
-          size: Size.infinite,
-        );
-      },
+    return RepaintBoundary(
+      child: AnimatedBuilder(
+        animation: _controller,
+        builder: (context, _) {
+          return CustomPaint(
+            painter: _ScanOverlayPainter(
+              scanBoxSize: widget.scanBoxSize,
+              accentColor: accent,
+              progress: _controller.value,
+            ),
+            size: Size.infinite,
+          );
+        },
+      ),
     );
   }
 }
