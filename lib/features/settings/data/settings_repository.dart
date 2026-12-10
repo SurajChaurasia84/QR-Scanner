@@ -8,7 +8,6 @@ import '../../../core/database/app_database.dart';
 class AppSettings {
   const AppSettings({
     this.vibrateOnScan = true,
-    this.beepOnScan = false,
     this.autoCopy = false,
     this.autoOpenLinks = false,
     this.saveHistory = true,
@@ -16,7 +15,6 @@ class AppSettings {
   });
 
   final bool vibrateOnScan;
-  final bool beepOnScan;
   final bool autoCopy;
   final bool autoOpenLinks;
   final bool saveHistory;
@@ -58,7 +56,6 @@ class SettingsRepository {
       if (row == null) return const AppSettings();
       return AppSettings(
         vibrateOnScan: row.vibrateOnScan,
-        beepOnScan: row.beepOnScan,
         autoCopy: row.autoCopy,
         autoOpenLinks: row.autoOpenLinks,
         saveHistory: row.saveHistory,
@@ -74,7 +71,6 @@ class SettingsRepository {
     if (row == null) return const AppSettings();
     return AppSettings(
       vibrateOnScan: row.vibrateOnScan,
-      beepOnScan: row.beepOnScan,
       autoCopy: row.autoCopy,
       autoOpenLinks: row.autoOpenLinks,
       saveHistory: row.saveHistory,
@@ -86,12 +82,6 @@ class SettingsRepository {
     await _ensureRowExists();
     await (_db.update(_db.appSettingsTable)..where((t) => t.id.equals(1)))
         .write(AppSettingsTableCompanion(vibrateOnScan: Value(value)));
-  }
-
-  Future<void> setBeepOnScan(bool value) async {
-    await _ensureRowExists();
-    await (_db.update(_db.appSettingsTable)..where((t) => t.id.equals(1)))
-        .write(AppSettingsTableCompanion(beepOnScan: Value(value)));
   }
 
   Future<void> setAutoCopy(bool value) async {
@@ -127,7 +117,6 @@ class SettingsRepository {
           const AppSettingsTableCompanion(
             id: Value(1),
             vibrateOnScan: Value(true),
-            beepOnScan: Value(false),
             autoCopy: Value(false),
             autoOpenLinks: Value(false),
             saveHistory: Value(true),
