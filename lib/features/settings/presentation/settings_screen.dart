@@ -16,7 +16,7 @@ class SettingsScreen extends ConsumerWidget {
   );
 
   static final Uri _privacyPolicyUri = Uri.parse(
-    'https://lumencode.com/qrscanner/privacy',
+    'https://docs.google.com/document/d/1uWuhDfsYWRybpyF9WknCJAfoGIKCCr5rKCtDIpPWXoY',
   );
 
   static final Uri _playStoreUri = Uri.parse(
