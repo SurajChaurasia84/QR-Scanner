@@ -326,6 +326,9 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
             child: ScanOverlay(
               scanBoxSize:
                   (MediaQuery.sizeOf(context).width * 0.78).clamp(260.0, 320.0),
+              animate: !_isTimedOut &&
+                  !_isNavigating &&
+                  ref.watch(activeTabIndexProvider) == 0,
             ),
           ),
           if (_isTimedOut)
