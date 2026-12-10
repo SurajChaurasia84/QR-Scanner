@@ -29,9 +29,15 @@ final GoRouter appRouter = GoRouter(
   navigatorKey: _rootNavigatorKey,
   initialLocation: '/scan',
   routes: [
-    StatefulShellRoute.indexedStack(
+    StatefulShellRoute(
       builder: (context, state, navigationShell) {
         return _MainShell(navigationShell: navigationShell);
+      },
+      navigatorContainerBuilder: (context, navigationShell, children) {
+        return _LazyTabContainer(
+          currentIndex: navigationShell.currentIndex,
+          children: children,
+        );
       },
       branches: [
         StatefulShellBranch(
@@ -120,6 +126,49 @@ class _MainShell extends ConsumerWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Builds only visited tabs so cold start only instantiates the active tab.
+class _LazyTabContainer extends StatefulWidget {
+  const _LazyTabContainer({
+    required this.currentIndex,
+    required this.children,
+  });
+
+  final int currentIndex;
+  final List<Widget> children;
+
+  @override
+  State<_LazyTabContainer> createState() => _LazyTabContainerState();
+}
+
+class _LazyTabContainerState extends State<_LazyTabContainer> {
+  final Set<int> _activated = {0};
+
+  @override
+  void initState() {
+    super.initState();
+    _activated.add(widget.currentIndex);
+  }
+
+  @override
+  void didUpdateWidget(covariant _LazyTabContainer oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _activated.add(widget.currentIndex);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return IndexedStack(
+      index: widget.currentIndex,
+      children: [
+        for (var i = 0; i < widget.children.length; i++)
+          _activated.contains(i)
+              ? widget.children[i]
+              : const SizedBox.shrink(),
+      ],
     );
   }
 }
